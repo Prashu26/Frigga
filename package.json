@@ -1,0 +1,20 @@
+{
+  "name": "pulsewatch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PulseWatch — API & Endpoint Uptime Monitor (Mini Observability Tool)",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "install-all": "npm run install --workspaces",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "start:server": "node server/src/index.js",
+    "start:client": "vite --config client/vite.config.js",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
+  }
+}

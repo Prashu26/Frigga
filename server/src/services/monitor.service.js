@@ -1,4 +1,6 @@
 import { Monitor } from '../models/Monitor.js';
+import { CheckLog } from '../models/CheckLog.js';
+import { Incident } from '../models/Incident.js';
 import { AppError } from '../utils/AppError.js';
 import { assertUrlAllowed } from '../utils/ssrfGuard.js';
 
@@ -79,6 +81,13 @@ export async function updateMonitor(userId, monitorId, data) {
 
 export async function deleteMonitor(userId, monitorId) {
   const monitor = await getMonitor(userId, monitorId);
+  // Cascade: remove dependent rows first so no orphan CheckLogs/Incidents
+  // survive (an orphan OPEN incident could never resolve and would inflate
+  // the dashboard's activeIncidents count forever).
+  await Promise.all([
+    CheckLog.deleteMany({ monitorId: monitor._id }),
+    Incident.deleteMany({ monitorId: monitor._id }),
+  ]);
   await monitor.deleteOne();
   return { deleted: true };
 }

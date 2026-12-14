@@ -295,7 +295,7 @@ cd client && npm test     # Vitest (Testing Library + jsdom; API mocked, no netw
 - **7-day data horizon.** `CheckLog`s expire via a MongoDB TTL index after 7 days, so uptime/latency analytics can never look back further than a week, however the UI is queried.
 - **No alert delivery.** Incidents are recorded and shown in-app only — no email, Slack, or webhook notifications, and no retry/escalation policy.
 - **Auth hardening gaps.** JWTs are stored in `localStorage` with a 24h lifetime and no refresh-token rotation or server-side revocation (logout is client-side); there is no rate limiting on login/register endpoints.
-- **No cascade deletes.** Deleting a monitor removes only the `Monitor` document; its `CheckLog`s and `Incident`s are left behind (they age out via the log TTL; incidents persist).
+- **Delete is permanent and cascading.** Deleting a monitor also deletes its `CheckLog`s and `Incident`s (including any OPEN incident's history), so `activeIncidents` stays accurate — but that monitor's outage history is gone. There is no soft-delete/archive.
 - **No live polling in the UI.** The dashboard/analytics load on navigation and actions — there is no websocket/SSE push or interval refresh, so newly recorded checks appear after a reload.
 - **SQLite of scope:** probes follow redirects (≤5) and classify on the final status; there is no response-body assertion, DNS/tcp/ICMP checks, or multi-region probing.
 

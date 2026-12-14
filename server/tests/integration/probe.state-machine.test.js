@@ -77,6 +77,17 @@ describe('probe state machine', () => {
     expect(monitor.consecutiveFailures).toBe(0);
   });
 
+  it('DOWN by status mismatch stores a reason on the CheckLog errorMessage', async () => {
+    const monitor = await makeMonitor({ url: `${baseUrl}/api/mock/down` });
+
+    const { status } = await probeMonitor(monitor);
+
+    expect(status).toBe('DOWN');
+    const log = await CheckLog.findOne({ monitorId: monitor._id }).sort({ checkedAt: -1 });
+    expect(log.httpStatus).toBe(503);
+    expect(log.errorMessage).toBe('Expected HTTP 200, got 503');
+  });
+
   it('below failureThreshold: consecutiveFailures grows but status/incident unchanged', async () => {
     const monitor = await makeMonitor({
       url: `${baseUrl}/api/mock/down`,

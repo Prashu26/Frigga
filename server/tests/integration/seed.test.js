@@ -27,6 +27,25 @@ describe('seed idempotency', () => {
     expect(await Monitor.countDocuments({ userId: demo._id })).toBe(4);
   });
 
+  it('final backfilled log lands inside the intended window', async () => {
+    process.env.SEED_DB_NAME = 'pulsewatch-test';
+    await seed();
+
+    const demo = await User.findOne({ email: 'demo@pulsewatch.dev' });
+    const down = await Monitor.findOne({ userId: demo._id, name: 'Mock — Down API' });
+    const slow = await Monitor.findOne({ userId: demo._id, name: 'Mock — Slow API' });
+    expect(down).toBeTruthy();
+    expect(slow).toBeTruthy();
+
+    const latestDown = await CheckLog.findOne({ monitorId: down._id }).sort({ checkedAt: -1 });
+    expect(latestDown.status).toBe('DOWN');
+    expect(latestDown.httpStatus).toBe(503);
+
+    const latestSlow = await CheckLog.findOne({ monitorId: slow._id }).sort({ checkedAt: -1 });
+    expect(latestSlow.status).toBe('DEGRADED');
+    expect(latestSlow.responseTimeMs).toBeGreaterThan(slow.latencyThresholdMs);
+  });
+
   it('demo login works after seeding', async () => {
     process.env.SEED_DB_NAME = 'pulsewatch-test';
     await seed();

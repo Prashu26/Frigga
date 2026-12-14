@@ -1,5 +1,7 @@
 import { agent, registerTestUser } from '../helpers.js';
 import { Monitor } from '../../src/models/Monitor.js';
+import { CheckLog } from '../../src/models/CheckLog.js';
+import { Incident } from '../../src/models/Incident.js';
 
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
@@ -114,6 +116,34 @@ describe('monitors API', () => {
     const resumed = await agent.post(`/api/monitors/${id}/resume`).set(auth(token)).send({});
     expect(resumed.body.data.monitor.isPaused).toBe(false);
     expect(new Date(resumed.body.data.monitor.nextCheckAt).getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('delete cascades to CheckLogs and Incidents (activeIncidents drops to 0)', async () => {
+    const { token, user } = await registerTestUser();
+    const created = await agent
+      .post('/api/monitors')
+      .set(auth(token))
+      .send({ name: 'Doomed', url: 'http://127.0.0.1:4000/api/mock/down', failureThreshold: 1 });
+    const id = created.body.data.monitor._id;
+
+    // Force a DOWN probe so the monitor has logs and an OPEN incident.
+    const check = await agent.post(`/api/monitors/${id}/check-now`).set(auth(token)).send({});
+    expect(check.body.data.status).toBe('DOWN');
+    expect(await CheckLog.countDocuments({ monitorId: id })).toBeGreaterThan(0);
+    expect(await Incident.countDocuments({ monitorId: id, status: 'OPEN' })).toBe(1);
+
+    const summaryBefore = await agent.get('/api/monitors/summary').set(auth(token));
+    expect(summaryBefore.body.data.activeIncidents).toBe(1);
+
+    const del = await agent.delete(`/api/monitors/${id}`).set(auth(token));
+    expect(del.status).toBe(200);
+
+    expect(await CheckLog.countDocuments({ monitorId: id })).toBe(0);
+    expect(await Incident.countDocuments({ monitorId: id })).toBe(0);
+    expect(await Monitor.countDocuments({ userId: user.id })).toBe(0);
+
+    const summaryAfter = await agent.get('/api/monitors/summary').set(auth(token));
+    expect(summaryAfter.body.data.activeIncidents).toBe(0);
   });
 
   it('invalid ObjectId param -> 400', async () => {

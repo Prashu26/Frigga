@@ -30,9 +30,8 @@ async function ensureDemoUser() {
  * Build a synthetic 24h check history for a monitor. Idempotent: callers
  * only invoke this when the monitor has no logs yet.
  */
-function buildHistory(monitor, profile) {
+function buildHistory(monitor, profile, now = Date.now()) {
   const logs = [];
-  const now = Date.now();
   const stepMs = 5 * 60 * 1000; // a check every 5 minutes of history
   for (let t = now - DAY_MS; t <= now; t += stepMs) {
     let status = 'UP';
@@ -67,7 +66,7 @@ function buildHistory(monitor, profile) {
   return logs;
 }
 
-async function ensureMonitor(user, spec) {
+async function ensureMonitor(user, spec, now) {
   const existing = await Monitor.findOne({ userId: user._id, url: spec.url });
   if (existing) return { monitor: existing, created: false };
 
@@ -88,7 +87,7 @@ async function ensureMonitor(user, spec) {
     nextCheckAt: spec.nextCheckAt ?? new Date(Date.now() + 60_000),
   });
 
-  const logs = buildHistory(monitor, spec.history);
+  const logs = buildHistory(monitor, spec.history, now);
   await CheckLog.insertMany(logs);
 
   if (spec.incident) {
@@ -189,7 +188,7 @@ export async function seed() {
   ];
 
   for (const spec of specs) {
-    const { monitor, created } = await ensureMonitor(user, spec);
+    const { monitor, created } = await ensureMonitor(user, spec, now);
     console.log(`${created ? 'seeded' : 'exists'}  ${monitor.name} (${monitor.currentStatus})`);
   }
 

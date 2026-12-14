@@ -86,6 +86,13 @@ export async function probeMonitor(monitor) {
 
   const status = classify(monitor, probe);
 
+  // A DOWN caused purely by a status mismatch (e.g. 503) has no transport
+  // errorMessage — store the human-readable reason so the log/UI Error
+  // column is informative instead of blank.
+  if (status === 'DOWN' && !probe.errorMessage) {
+    probe.errorMessage = rootCauseFor(monitor, probe);
+  }
+
   await CheckLog.create({
     monitorId: monitor._id,
     status,

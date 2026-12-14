@@ -42,8 +42,8 @@ function validate(values) {
     errors.timeoutMs = 'Timeout must be between 500 and 15000 ms';
   }
   const latency = Number(values.latencyThresholdMs);
-  if (!Number.isInteger(latency) || latency < 50) {
-    errors.latencyThresholdMs = 'Latency threshold must be at least 50 ms';
+  if (!Number.isInteger(latency) || latency < 100) {
+    errors.latencyThresholdMs = 'Latency threshold must be at least 100 ms';
   }
   if (![30, 60, 300].includes(Number(values.intervalSec))) {
     errors.intervalSec = 'Check interval must be 30s, 60s or 300s';

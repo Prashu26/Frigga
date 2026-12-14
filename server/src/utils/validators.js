@@ -42,7 +42,7 @@ const monitorBase = {
   method: z.enum(['GET', 'HEAD', 'POST']).optional().default('GET'),
   expectedStatus: z.coerce.number().int().min(100).max(599).optional().default(200),
   timeoutMs: z.coerce.number().int().min(500).max(15000).optional().default(5000),
-  latencyThresholdMs: z.coerce.number().int().min(50).optional().default(1000),
+  latencyThresholdMs: z.coerce.number().int().min(100).optional().default(1000),
   intervalSec: intervalSecField.optional().default(60),
   failureThreshold: z.coerce.number().int().min(1).max(10).optional().default(2),
 };
@@ -55,7 +55,7 @@ export const updateMonitorSchema = z.object({
   method: z.enum(['GET', 'HEAD', 'POST']).optional(),
   expectedStatus: z.coerce.number().int().min(100).max(599).optional(),
   timeoutMs: z.coerce.number().int().min(500).max(15000).optional(),
-  latencyThresholdMs: z.coerce.number().int().min(50).optional(),
+  latencyThresholdMs: z.coerce.number().int().min(100).optional(),
   intervalSec: z.preprocess(
     (v) => (typeof v === 'string' ? Number(v) : v),
     z.enum([30, 60, 300]),

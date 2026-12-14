@@ -39,6 +39,36 @@ describe('monitors API', () => {
     }
   });
 
+  it('latencyThresholdMs 50 -> 400 VALIDATION_ERROR (min is 100, not 500)', async () => {
+    const { token } = await registerTestUser();
+    const res = await agent
+      .post('/api/monitors')
+      .set(auth(token))
+      .send({
+        name: 'Latency',
+        url: 'http://127.0.0.1:4000/api/health',
+        latencyThresholdMs: 50,
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    const paths = (res.body.error.details || []).map((d) => d.path);
+    expect(paths).toContain('latencyThresholdMs');
+  });
+
+  it('latencyThresholdMs 100 (the minimum) -> created', async () => {
+    const { token } = await registerTestUser();
+    const res = await agent
+      .post('/api/monitors')
+      .set(auth(token))
+      .send({
+        name: 'LatencyMin',
+        url: 'http://127.0.0.1:4000/api/health',
+        latencyThresholdMs: 100,
+      });
+    expect(res.status).toBe(201);
+    expect(res.body.data.monitor.latencyThresholdMs).toBe(100);
+  });
+
   it('SSRF URL create -> 400 when private URLs disallowed', async () => {
     // helpers set ALLOW_PRIVATE_URLS=true for the whole suite; flip it here.
     const prev = process.env.ALLOW_PRIVATE_URLS;

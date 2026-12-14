@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import mongoose from 'mongoose';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../config/logger.js';
 
@@ -15,7 +16,7 @@ export function notFoundHandler(req, res, next) {
 /**
  * Central error handler. Always responds with the envelope:
  * { success: false, error: { code, message, details? } }
- * Handles AppError, ZodError, Mongoose CastError and duplicate-key (11000).
+ * Handles AppError, ZodError, Mongoose ValidationError/CastError and duplicate-key (11000).
  */
 // eslint-disable-next-line no-unused-vars
 export function errorMiddleware(err, req, res, next) {
@@ -27,6 +28,14 @@ export function errorMiddleware(err, req, res, next) {
   if (err instanceof ZodError) {
     const details = err.errors.map((e) => ({
       path: e.path.join('.'),
+      message: e.message,
+    }));
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Validation failed', details);
+  }
+
+  if (err instanceof mongoose.Error.ValidationError) {
+    const details = Object.entries(err.errors || {}).map(([path, e]) => ({
+      path,
       message: e.message,
     }));
     return sendError(res, 400, 'VALIDATION_ERROR', 'Validation failed', details);

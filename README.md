@@ -4,7 +4,18 @@ PulseWatch is a mini observability tool that watches your APIs and web endpoints
 
 > **Quick start with the demo account:** run the seed (see [Setup & Usage](#6-setup--usage)), then use the one-click **"Try Demo Account"** button on the login page — or log in with `demo@pulsewatch.dev` / `demo1234`. The seed creates four monitors against the built-in mock endpoints (healthy, slow, down, flaky) with 24h of backfilled history, so the dashboard has real data on first login.
 
+## Screenshots & demo
+
+![PulseWatch demo dashboard](docs/screenshots/02-dashboard.png)
+
+Real screenshots of the seeded demo account and a ~90-second walkthrough of the main flows:
+
+- [Watch the demo video (MP4, ~1.7 MB)](docs/demo/pulsewatch-demo.mp4)
+- [Browse the screenshot gallery (login, dashboard, monitor detail, incidents, forms)](docs/README.md)
+
 ---
+
+## Table of Contents
 
 ## Table of Contents
 

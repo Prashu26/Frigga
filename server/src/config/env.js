@@ -7,7 +7,12 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16),
   JWT_EXPIRES_IN: z.string().default('24h'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().min(4).max(16).default(12),
-  ALLOW_PRIVATE_URLS: z.coerce.boolean().default(false),
+  // z.coerce.boolean() maps ANY non-empty string (incl. "false") to true.
+  // Only boolean true / the string "true" count as true.
+  ALLOW_PRIVATE_URLS: z
+    .preprocess((v) => v === true || v === 'true', z.boolean())
+    .default(false),
+  FRONTEND_ORIGIN: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });
 

@@ -82,6 +82,8 @@ describe('monitors API', () => {
         .set(auth(token))
         .send({ name: 'Metadata', url: 'http://169.254.169.254/latest/meta-data/' });
       expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.details[0].path).toBe('url');
       expect(res.body.error.message).toMatch(/private or reserved/);
       expect(await Monitor.countDocuments()).toBe(0);
     } finally {

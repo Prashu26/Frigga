@@ -2,7 +2,7 @@
 
 PulseWatch is a mini observability tool that watches your APIs and web endpoints around the clock. Create a monitor for any URL, and PulseWatch probes it on a schedule (every 30s, 60s, or 5m), classifies each result as **UP**, **DEGRADED**, or **DOWN**, records every check, and opens/resolves incidents automatically when a service goes down and recovers. A React dashboard shows live status counts, 24h uptime, per-monitor latency charts (24h / 7d), check logs, and incident history.
 
-> **Quick start with the demo account:** run the seed (see [Setup & Usage](#6-setup--usage)), then use the one-click **"Continue as demo user"** button on the login page — or log in with `demo@pulsewatch.dev` / `demo1234`. The seed creates four monitors against the built-in mock endpoints (healthy, slow, down, flaky) with 24h of backfilled history, so the dashboard has real data on first login.
+> **Quick start with the demo account:** run the seed (see [Setup & Usage](#6-setup--usage)), then use the one-click **"Try Demo Account"** button on the login page — or log in with `demo@pulsewatch.dev` / `demo1234`. The seed creates four monitors against the built-in mock endpoints (healthy, slow, down, flaky) with 24h of backfilled history, so the dashboard has real data on first login.
 
 ---
 
@@ -262,7 +262,7 @@ Base URL: `http://localhost:4000`. All `/api/monitors/*` and `/api/incidents` ro
 | `GET /api/mock/down` | — | `503` — demo DOWN target |
 | `GET /api/mock/flaky` | — | Random `200`/`500` — demo flapping target |
 
-**Responses:** success is `{ success: true, data: … }`; errors are always `{ success: false, error: { code, message, details? } }`. Codes: `400 VALIDATION_ERROR` (Zod, with per-field `details`), `400 INVALID_ID`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 DUPLICATE_KEY`, `500 INTERNAL_ERROR` (message hidden in production).
+**Responses:** success is `{ success: true, data: … }`; errors are always `{ success: false, error: { code, message, details? } }`. Codes: `400 VALIDATION_ERROR` (Zod params/body/query and Mongoose model validation — including SSRF-blocked monitor URLs, with a `url` detail — always with per-field `details`), `400 INVALID_ID` (only for Mongoose cast errors on raw ids), `401 UNAUTHORIZED` (bad/expired/missing token), `403 FORBIDDEN` (CORS origin denied), `404 NOT_FOUND`, `409 DUPLICATE_KEY` (e.g. duplicate email), `429 TOO_MANY_REQUESTS` (auth rate limit, outside tests), `500 INTERNAL_ERROR` (message hidden in production).
 
 **Typical flow:** `POST /api/auth/login` → create monitors pointing at `/api/mock/*` → `POST /api/monitors/:id/check-now` → poll `GET /api/monitors/:id/analytics?range=24h` and `GET /api/incidents?status=OPEN`.
 
@@ -294,7 +294,7 @@ cd client && npm test     # Vitest (Testing Library + jsdom; API mocked, no netw
 - **SSRF guard is check-time, not connect-time.** Hostnames are resolved and every address validated at monitor create/update and immediately before each probe, but the IP is not pinned to the connection (DNS-rebinding/TOCTOU remains possible), and redirect targets (up to 5) are not re-validated after the initial check. `ALLOW_PRIVATE_URLS=true` — required for the localhost demo mocks — disables the guard entirely and must never be set in production.
 - **7-day data horizon.** `CheckLog`s expire via a MongoDB TTL index after 7 days, so uptime/latency analytics can never look back further than a week, however the UI is queried.
 - **No alert delivery.** Incidents are recorded and shown in-app only — no email, Slack, or webhook notifications, and no retry/escalation policy.
-- **Auth hardening gaps.** JWTs are stored in `localStorage` with a 24h lifetime and no refresh-token rotation or server-side revocation (logout is client-side); there is no rate limiting on login/register endpoints.
+- **Auth hardening gaps.** JWTs are stored in `localStorage` with a 24h lifetime and no refresh-token rotation or server-side revocation (logout is client-side). Auth endpoints *are* rate limited (20 req/15 min/IP, skipped under `NODE_ENV=test`) and CORS reflects only allowlisted origins (production without `FRONTEND_ORIGIN` denies cross-origin silently), but there is no per-account lockout, CAPTCHA, or email verification.
 - **Delete is permanent and cascading.** Deleting a monitor also deletes its `CheckLog`s and `Incident`s (including any OPEN incident's history), so `activeIncidents` stays accurate — but that monitor's outage history is gone. There is no soft-delete/archive.
 - **No live polling in the UI.** The dashboard/analytics load on navigation and actions — there is no websocket/SSE push or interval refresh, so newly recorded checks appear after a reload.
 - **SQLite of scope:** probes follow redirects (≤5) and classify on the final status; there is no response-body assertion, DNS/tcp/ICMP checks, or multi-region probing.

@@ -12,7 +12,8 @@ async function assertMonitorUrlAllowed(url) {
   try {
     await assertUrlAllowed(url, allowPrivateUrls());
   } catch (err) {
-    throw AppError.badRequest(err.message);
+    // Standardised 400 VALIDATION_ERROR with a per-field detail (see README §7).
+    throw AppError.validation(err.message, [{ path: 'url', message: err.message }]);
   }
 }
 

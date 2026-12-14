@@ -57,6 +57,10 @@ export function errorMiddleware(err, req, res, next) {
     return sendError(res, 401, 'UNAUTHORIZED', 'Token has expired');
   }
 
+  if (err && err.message === 'Not allowed by CORS') {
+    return sendError(res, 403, 'FORBIDDEN', 'Origin not allowed by CORS');
+  }
+
   logger.error({ err }, 'Unhandled error');
   const isProd = process.env.NODE_ENV === 'production';
   return sendError(

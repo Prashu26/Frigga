@@ -141,7 +141,7 @@ pulsewatch/
 │   ├── src/
 │   │   ├── index.js            # entrypoint: env, DB connect, listen, scheduler, graceful shutdown
 │   │   ├── app.js              # createApp() — side-effect-free app (helmet/cors/routes/errors)
-│   │   ├── config/             # env.js (Zod schema) · db.js (Mongoose + retry) · logger.js (pino)
+│   │   ├── config/             # env.js (Zod schema) · envFile.js (.env loader) · db.js · logger.js
 │   │   ├── models/             # User · Monitor · CheckLog (TTL) · Incident
 │   │   ├── routes/             # auth · monitor · incident · health · mock
 │   │   ├── controllers/        # thin handlers delegating to services
@@ -229,6 +229,8 @@ Day-to-day commands:
 | `SCHEDULER_TICK_MS` | no | `5000` | scheduler poll interval |
 
 Invalid env fails fast at boot with a Zod error listing every offending variable.
+
+**Where env files load from:** the repo-root `.env` is canonical (`cp .env.example .env`, set `JWT_SECRET` to at least 16 characters, `ALLOW_PRIVATE_URLS=true` only for the localhost demo). The server resolves it from the repo root regardless of working directory, so `npm run dev`, `npm run seed`, `cd server && npm run dev`, and `npm run start:server` all pick up the same root `.env`. Precedence: real process env > root `.env` > `server/.env` (backwards-compat fallback, loaded second without overriding). Loading is skipped under `NODE_ENV=test`, where the Jest harness is authoritative.
 
 ---
 

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './config/envFile.js'; // loads repo-root .env (see config/envFile.js)
 import loadEnv from './config/env.js';
 import { connectDB } from './config/db.js';
 import { logger } from './config/logger.js';

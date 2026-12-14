@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/envFile.js'; // loads repo-root .env (see config/envFile.js)
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';

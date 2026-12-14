@@ -57,7 +57,7 @@ describe('Dashboard', () => {
     expect(screen.getByTestId('kpi-degraded')).toHaveTextContent('1');
     expect(screen.getByTestId('kpi-down')).toHaveTextContent('1');
     expect(screen.getByTestId('kpi-uptime')).toHaveTextContent('87.5%');
-    expect(screen.getByTestId('kpi-active-incidents')).toHaveTextContent('1 active incidents');
+    expect(screen.getByTestId('kpi-active-incidents')).toHaveTextContent('1 active incident');
     expect(screen.getByTestId('monitor-grid')).toBeInTheDocument();
     expect(screen.getAllByTestId(/monitor-card-/)).toHaveLength(3);
   });
@@ -126,6 +126,35 @@ describe('Dashboard', () => {
 
     const pausedCard = screen.getByTestId('monitor-card-m3');
     expect(within(pausedCard).getByRole('button', { name: /resume/i })).toBeInTheDocument();
+  });
+
+  it('Delete asks for confirmation: Cancel keeps the monitor, Confirm deletes it', async () => {
+    monitorsApi.remove.mockResolvedValue({ deleted: true });
+    renderDashboard();
+    await screen.findByText('Healthy API');
+
+    const card = screen.getByTestId('monitor-card-m1');
+    fireEvent.click(within(card).getByRole('button', { name: /delete/i }));
+
+    // Dialog appears, naming the monitor; API not called yet.
+    expect(await screen.findByTestId('confirm-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('confirm-dialog')).toHaveTextContent('Healthy API');
+    expect(monitorsApi.remove).not.toHaveBeenCalled();
+    expect(screen.getByTestId('monitor-card-m1')).toBeInTheDocument();
+
+    // Cancel: dialog closes, monitor stays.
+    fireEvent.click(screen.getByTestId('confirm-cancel'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).not.toBeInTheDocument());
+    expect(monitorsApi.remove).not.toHaveBeenCalled();
+    expect(screen.getByTestId('monitor-card-m1')).toBeInTheDocument();
+
+    // Confirm: API called and the card disappears (list reloads).
+    monitorsApi.list.mockResolvedValue({ items: [ITEMS[1], ITEMS[2]], total: 2, page: 1, limit: 100, totalPages: 1 });
+    fireEvent.click(within(screen.getByTestId('monitor-card-m1')).getByRole('button', { name: /delete/i }));
+    fireEvent.click(await screen.findByTestId('confirm-ok'));
+
+    await waitFor(() => expect(monitorsApi.remove).toHaveBeenCalledWith('m1'));
+    await waitFor(() => expect(screen.queryByTestId('monitor-card-m1')).not.toBeInTheDocument());
   });
 
   it('New monitor opens the form modal', async () => {

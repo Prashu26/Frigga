@@ -90,7 +90,7 @@ export default function Incidents() {
             {f.label}
           </button>
         ))}
-        <span className="ml-2 text-sm text-slate-500" data-testid="incident-count">{total} incidents</span>
+        <span className="ml-2 text-sm text-slate-500" data-testid="incident-count">{total === 1 ? '1 incident' : `${total} incidents`}</span>
       </div>
 
       <div className="mt-5">

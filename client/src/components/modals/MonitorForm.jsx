@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useDialogBehavior } from '../ui/useDialogBehavior.js';
 import { apiErrorMessage } from '../ui/ErrorBanner.jsx';
 
 const DEFAULTS = {
@@ -80,6 +81,14 @@ export default function MonitorForm({ open, initialValues, onClose, onSubmit }) 
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const panelRef = useRef(null);
+  const nameRef = useRef(null);
+  const rawTitleId = useId();
+  const titleId = `monitor-form-title-${rawTitleId.replace(/:/g, '')}`;
+  const { backdropProps } = useDialogBehavior(open, onClose, panelRef, {
+    initialFocusRef: nameRef,
+  });
+
   useEffect(() => {
     if (open) {
       setValues({ ...DEFAULTS, ...(initialValues || {}) });
@@ -129,10 +138,10 @@ export default function MonitorForm({ open, initialValues, onClose, onSubmit }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="Monitor form">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" data-testid="monitor-form-backdrop" {...backdropProps()}>
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl focus:outline-none">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900">
+          <h2 id={titleId} className="text-lg font-semibold text-slate-900">
             {initialValues?._id ? 'Edit monitor' : 'New monitor'}
           </h2>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-slate-400 hover:text-slate-600">
@@ -143,7 +152,7 @@ export default function MonitorForm({ open, initialValues, onClose, onSubmit }) 
         <form onSubmit={handleSubmit} noValidate data-testid="monitor-form">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Name" htmlFor="name" error={errors.name}>
-              <input id="name" data-testid="field-name" className={inputClass} value={values.name} onChange={set('name')} placeholder="Production API" />
+              <input ref={nameRef} id="name" data-testid="field-name" className={inputClass} value={values.name} onChange={set('name')} placeholder="Production API" />
             </Field>
             <Field label="URL" htmlFor="url" error={errors.url}>
               <input id="url" data-testid="field-url" className={inputClass} value={values.url} onChange={set('url')} placeholder="https://api.example.com/health" />

@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 
 /**
@@ -37,8 +37,9 @@ export default function LatencyChart({ series = [], thresholdMs }) {
           {thresholdMs != null && (
             <ReferenceLine y={thresholdMs} stroke="#f59e0b" strokeDasharray="6 3" label={{ value: `Threshold ${thresholdMs}ms`, position: 'insideTopRight', fontSize: 11, fill: '#b45309' }} />
           )}
-          <Line type="monotone" dataKey="avgResponseTimeMs" stroke="#4f46e5" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          <Line type="monotone" dataKey="maxResponseTimeMs" stroke="#94a3b8" strokeWidth={1} strokeDasharray="4 4" dot={false} />
+          <Legend />
+          <Line type="monotone" dataKey="avgResponseTimeMs" name="Avg response" stroke="#4f46e5" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+          <Line type="monotone" dataKey="maxResponseTimeMs" name="Max response" stroke="#94a3b8" strokeWidth={1} strokeDasharray="4 4" dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

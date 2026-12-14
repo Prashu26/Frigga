@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { monitorsApi } from '../api/monitors.js';
@@ -6,7 +6,10 @@ import StatusBadge from '../components/ui/StatusBadge.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import ErrorBanner, { apiErrorMessage } from '../components/ui/ErrorBanner.jsx';
 import { SkeletonRow } from '../components/ui/Skeleton.jsx';
-import LatencyChart from '../components/charts/LatencyChart.jsx';
+
+// Recharts is heavy (~half the bundle) and only needed on this page —
+// lazy-load it so the dashboard bundle stays lean.
+const LatencyChart = lazy(() => import('../components/charts/LatencyChart.jsx'));
 
 function formatTime(value) {
   if (!value) return '—';
@@ -14,7 +17,10 @@ function formatTime(value) {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString();
 }
 
-function formatDuration(sec) {
+function formatDuration(sec, openSince) {
+  if (sec == null && openSince) {
+    sec = Math.max(0, Math.floor((Date.now() - new Date(openSince).getTime()) / 1000));
+  }
   if (sec == null) return '—';
   if (sec < 60) return `${sec}s`;
   const m = Math.floor(sec / 60);
@@ -130,7 +136,9 @@ export default function MonitorDetail() {
 
           <section className="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="mb-3 text-sm font-semibold text-slate-900">Response time</h2>
-            <LatencyChart series={series} thresholdMs={analytics.latencyThresholdMs ?? monitor?.latencyThresholdMs} />
+            <Suspense fallback={<div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-500" data-testid="latency-chart-loading">Loading chart…</div>}>
+              <LatencyChart series={series} thresholdMs={analytics.latencyThresholdMs ?? monitor?.latencyThresholdMs} />
+            </Suspense>
           </section>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -139,9 +147,9 @@ export default function MonitorDetail() {
               {recentLogs.length === 0 ? (
                 <EmptyState title="No checks yet" description="Checks will appear here once the scheduler probes this monitor." />
               ) : (
-                <div className="overflow-x-auto">
+                <div className="max-h-[420px] overflow-y-auto overflow-x-auto" data-testid="recent-checks-scroll">
                   <table className="min-w-full text-left text-sm">
-                    <thead>
+                    <thead className="sticky top-0 bg-white">
                       <tr className="border-b border-slate-100 text-xs uppercase text-slate-500">
                         <th className="pb-2 pr-3 font-medium">Time</th>
                         <th className="pb-2 pr-3 font-medium">Status</th>
@@ -176,7 +184,7 @@ export default function MonitorDetail() {
                     <li key={inc._id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <StatusBadge status={inc.status} />
-                        <span className="text-xs text-slate-500">{formatDuration(inc.durationSec)}</span>
+                        <span className="text-xs text-slate-500">{formatDuration(inc.durationSec, inc.status === 'OPEN' ? inc.startedAt : null)}</span>
                       </div>
                       <p className="mt-2 text-xs text-slate-600">
                         Started {formatTime(inc.startedAt)}

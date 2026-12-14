@@ -10,6 +10,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import ErrorBanner, { apiErrorMessage } from '../components/ui/ErrorBanner.jsx';
 import { SkeletonCard } from '../components/ui/Skeleton.jsx';
 import MonitorForm from '../components/modals/MonitorForm.jsx';
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All statuses' },
@@ -48,6 +49,7 @@ export default function Dashboard() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [confirmDelete, setConfirmDelete] = useState(null); // monitor pending deletion
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -143,7 +145,9 @@ export default function Dashboard() {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/15" data-testid="kpi-active-incidents">
           <Siren className="h-3.5 w-3.5" aria-hidden="true" />
-          {summary?.activeIncidents ?? 0} active incidents
+          {(summary?.activeIncidents ?? 0) === 1
+            ? '1 active incident'
+            : `${summary?.activeIncidents ?? 0} active incidents`}
         </span>
         <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -151,6 +155,7 @@ export default function Dashboard() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search monitors…"
+            aria-label="Search monitors"
             data-testid="search-input"
             className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           />
@@ -231,7 +236,7 @@ export default function Dashboard() {
                     <button type="button" disabled={busy} onClick={() => { setEditing(m); setFormOpen(true); }} className="flex items-center gap-1 rounded-md border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                     </button>
-                    <button type="button" disabled={busy} onClick={() => runAction(id, () => monitorsApi.remove(id))} className="flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                    <button type="button" disabled={busy} onClick={() => setConfirmDelete(m)} className="flex items-center gap-1 rounded-md border border-red-300 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
                     </button>
                     <Link to={`/monitors/${id}`} className="ml-auto flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-500">
@@ -250,6 +255,24 @@ export default function Dashboard() {
         initialValues={editing}
         onClose={() => { setFormOpen(false); setEditing(null); }}
         onSubmit={handleSaveMonitor}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDelete)}
+        title={confirmDelete ? `Delete "${confirmDelete.name}"?` : 'Delete monitor'}
+        message={confirmDelete
+          ? `This permanently deletes the monitor ${confirmDelete.name} (${confirmDelete.url}), along with its check history and incidents. This cannot be undone.`
+          : ''}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        busy={busyId != null && confirmDelete != null && busyId === confirmDelete._id}
+        onCancel={() => setConfirmDelete(null)}
+        onConfirm={async () => {
+          if (!confirmDelete) return;
+          const target = confirmDelete;
+          setConfirmDelete(null);
+          await runAction(target._id, () => monitorsApi.remove(target._id));
+        }}
       />
     </div>
   );
